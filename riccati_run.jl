@@ -12,8 +12,8 @@ t_end = 1
 
 prob = DiagLrDre(eigs, b_tilde, c_tilde, t_end)
 
-k = 2
-dt = 2.0^(-k)
+k = 4
+num_steps = 2^k
 
 U_init = randn(n,1)
 U_init = U_init/sqrt((U_init' * U_init))
@@ -21,10 +21,10 @@ U_init = U_init/sqrt((U_init' * U_init))
 S_init = [1]
 
 X_init = LLRSVD(U_init, S_init, U_init)
+#@info norm(to_dense(X_step_cur) - X_step_dir)
+#@info norm(X_step_dir - X_step_dir')
+#@info norm(to_dense(X_step_cur) - to_dense(X_step_cur)')
+#
 
-X_step_cur = diagLrDreIeStep(prob, X_init, 0.2, 1e-5)
-X_step_dir = diagDreIeDirectStep(prob, X_init, 0.2);
-
-@info norm(toDense(X_step_cur) - X_step_dir)
-@info norm(X_step_dir - X_step_dir')
-@info norm(toDense(X_step_cur) - toDense(X_step_cur)')
+Xs_cross = diag_lrdre_ie_solve(prob, X_init, num_steps)
+Xs_dense = diag_dre_ie_solve(prob, to_dense(X_init), num_steps)
