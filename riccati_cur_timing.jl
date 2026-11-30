@@ -1,0 +1,56 @@
+using LLR
+include("./diag_riccati_cur.jl")
+include("./utils.jl")
+
+struct CurTimeOpts 
+    n :: Unsigned
+    eigmin :: AbstractFloat
+    eigmax :: AbstractFloat
+    r_b :: Unsigned
+    r_c :: Unsigned
+
+
+    t_end :: Real
+    num_steps :: Unsigned
+end
+
+function generate_problem(opts :: CurTimeOpts) :: (DiagLrDre, LLRSVD)
+        n = opts.n
+
+        eigs = LinRange(opts.eigmin, opts.eigmax, n)#collect(range(opts.eigmin, opts.eigmax, n))
+        b_tilde = randn(opts.r_b,opts.n)
+        c_tilde = randn(n, opts.r_c)
+
+        problem = DiagLrDre(eigs, b_tilde, c_tilde, opts.t_end)
+
+        U_init = randn(n,1)
+        U_init = U_init/sqrt((U_init' * U_init))
+
+        S_init = [1.0]
+        X_init = LLRSVD(U_init, S_init, U_init)
+        return (problem, X_init)
+end
+
+function cur_time(n, count)
+    eigmin = -40.0;
+    eigmax = -1.0;
+    r_b = 1;
+    r_c = 1;
+
+
+    T = 1
+    k = 4;
+    num_steps = 2^k;
+    
+    opts = CurTimeOpts(n, eigmin, eigmax, r_b, r_c, T, num_steps)
+
+    times = zeros(count)
+    for i in 1:count
+        prob, X_init = generate_problem(opts)
+
+        t0 = time()
+        Xs_cross = diag_lrdre_ie_solve(prob, X_init, num_steps)
+        times[i] = time() - t0
+    end
+    return times
+end
