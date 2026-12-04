@@ -12,7 +12,7 @@ function arnoldi(A :: Matrix{<:Complex}, q1 :: Vector{<:AbstractFloat},
     hp = 1;
     k = 0;
     while hp > 1e-12 && k < max_cols
-        Q[:,k+1] = rk/hp.
+        Q[:,k+1] = rk/hp
         k+=1;
         if inverse_iter
             rk = A\Q[:,k];

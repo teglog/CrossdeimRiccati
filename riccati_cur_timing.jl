@@ -14,10 +14,10 @@ struct CurTimeOpts
     num_steps :: Unsigned
 end
 
-function generate_problem(opts :: CurTimeOpts) :: (DiagLrDre, LLRSVD)
+function generate_problem(opts::CurTimeOpts) :: Tuple{DiagLrDre, LLRSVD}
         n = opts.n
 
-        eigs = LinRange(opts.eigmin, opts.eigmax, n)#collect(range(opts.eigmin, opts.eigmax, n))
+        eigs = collect(LinRange(opts.eigmin, opts.eigmax, n))
         b_tilde = randn(opts.r_b,opts.n)
         c_tilde = randn(n, opts.r_c)
 
@@ -29,6 +29,37 @@ function generate_problem(opts :: CurTimeOpts) :: (DiagLrDre, LLRSVD)
         S_init = [1.0]
         X_init = LLRSVD(U_init, S_init, U_init)
         return (problem, X_init)
+end
+
+struct CurDiagTimeOpts
+    n :: Unsigned
+    eigmin :: AbstractFloat
+    eigmax :: AbstractFloat
+    s_scale :: AbstractFloat
+    r_c :: Unsigned
+
+
+    t_end :: Real
+    num_steps :: Unsigned
+end
+
+
+function generate_diag_problem(opts::CurDiagTimeOpts) :: Tuple{DiagLrDre, DiagDiagLrDre, LLRSVD}
+        n = opts.n
+
+        eigs = LinRange(opts.eigmin, opts.eigmax, n)#collect(range(opts.eigmin, opts.eigmax, n))
+        b_tilde = Diagonal(sqrt(opts.s_scale)*I, n)
+        c_tilde = randn(n, opts.r_c)
+
+        problem = DiagLrDre(eigs, b_tilde, c_tilde, opts.t_end)
+        problem_diags = DiagDiagLrDre(eigs, opts.s_scale, c_tilde, opts.t_end)
+
+        U_init = randn(n,1)
+        U_init = U_init/sqrt((U_init' * U_init))
+
+        S_init = [1.0]
+        X_init = LLRSVD(U_init, S_init, U_init)
+        return problem, problem_diags, X_init
 end
 
 function cur_time(n, count)
@@ -54,3 +85,31 @@ function cur_time(n, count)
     end
     return times
 end
+
+function cur_diag_time(n, count)
+    eigmin = -40.0;
+    eigmax = -1.0;
+    s_scale = 5.0;
+    r_c = 1;
+
+
+    T = 1
+    k = 4;
+    num_steps = 2^k;
+    opts = CurDiagTimeOpts(n, eigmin, eigmax, s_scale, r_c, T, num_steps)
+
+    times = zeros(count,2)
+    for i in 1:count
+        prob, prob_diag, X_init = generate_diag_problem(opts)
+
+        t0 = time()
+        Xs_cross = diag_lrdre_ie_solve(prob, X_init, num_steps)
+        times[i, 1] = time() - t0
+
+        t0 = time()
+        Xs_diag_cross = diag_lrdre_ie_solve(prob, X_init, num_steps)
+        times[i, 2] = time() - t0
+    end
+    return times
+end
+    

@@ -1,17 +1,19 @@
 using LLR
 using LinearAlgebra
+using SparseArrays
 using MatrixEquations
 include("./utils.jl")
 
 struct DiagLrDre
     #\dot X = Diagonal(eigs) * X + X * Diagonal(eigs) + c_tilde * c_tilde' - X * b_tilde' * b_tilde * X
     #           R^N                               R^{N \times r_c}                    R^{r_b \times N}
-    eigs::Vector{AbstractFloat}
-    b_tilde::Matrix{AbstractFloat}
-    c_tilde::Matrix{AbstractFloat}
+    eigs::Vector{<: AbstractFloat}
+    b_tilde::Matrix{<: AbstractFloat}
+    c_tilde::Matrix{<: AbstractFloat}
     t_end::AbstractFloat
     #opts::DiagLrDreOpts
 end
+
 
 function g(x::LLRSVD, problem::DiagLrDre, xprev::LLRSVD,
            step::AbstractFloat, i::Int64, j::Int64) :: AbstractFloat
@@ -25,7 +27,25 @@ function g(x::LLRSVD, problem::DiagLrDre, xprev::LLRSVD,
         )
 end
 
-function diag_lrdre_ie_solve(problem::DiagLrDre, x0::LLRSVD,
+struct DiagDiagLrDre
+    eigs::Vector{<: AbstractFloat}
+    s_scale::AbstractFloat
+    c_tilde::Matrix{<: AbstractFloat}
+    t_end::AbstractFloat
+end
+
+function g(x::LLRSVD, problem::DiagDiagLrDre, xprev::LLRSVD,
+           step::AbstractFloat, i::Int64, j::Int64) :: AbstractFloat
+
+    scale = 1/(1 - step * (problem.eigs[i] + problem.eigs[j]))
+
+    return scale * (xprev.U[i,:]' * spdiagm(0 => xprev.S) * xprev.V[j,:]
+        + step * ( dot(problem.c_tilde[i,:], problem.c_tilde[j,:])
+            - problem.s_scale * x.U[i,:]' * spdiagm(0 => x.S.^2) * x.V[j,:])
+        )
+end
+
+function diag_lrdre_ie_solve(problem, x0::LLRSVD{<: AbstractFloat},
                             num_steps::Int64, tol = 1e-6::AbstractFloat
                              ) :: Vector{LLRSVD{AbstractFloat}}
     dt = problem.t_end / num_steps
@@ -40,8 +60,8 @@ function diag_lrdre_ie_solve(problem::DiagLrDre, x0::LLRSVD,
     return res
 end
 
-function diag_lrdre_ie_step(problem::DiagLrDre,
-                       x0::LLRSVD{AbstractFloat},
+function diag_lrdre_ie_step(problem,
+                       x0::LLRSVD{<: AbstractFloat},
                        step::AbstractFloat,
                        tol::AbstractFloat) :: LLRSVD{AbstractFloat}
     rho = Inf
