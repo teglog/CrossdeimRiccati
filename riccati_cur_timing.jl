@@ -4,13 +4,13 @@ include("./utils.jl")
 
 struct CurTimeOpts 
     n :: Unsigned
-    eigmin :: AbstractFloat
-    eigmax :: AbstractFloat
+    eigmin :: Float64
+    eigmax :: Float64
     r_b :: Unsigned
     r_c :: Unsigned
 
 
-    t_end :: Real
+    t_end :: Float64
     num_steps :: Unsigned
 end
 
@@ -33,9 +33,9 @@ end
 
 struct CurDiagTimeOpts
     n :: Unsigned
-    eigmin :: AbstractFloat
-    eigmax :: AbstractFloat
-    s_scale :: AbstractFloat
+    eigmin :: Float64
+    eigmax :: Float64
+    s_scale :: Float64
     r_c :: Unsigned
 
 
@@ -80,6 +80,7 @@ function cur_time(n, count)
         prob, X_init = generate_problem(opts)
 
         t0 = time()
+        @info typeof(X_init)
         Xs_cross = diag_lrdre_ie_solve(prob, X_init, num_steps)
         times[i] = time() - t0
     end

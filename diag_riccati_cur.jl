@@ -7,16 +7,16 @@ include("./utils.jl")
 struct DiagLrDre
     #\dot X = Diagonal(eigs) * X + X * Diagonal(eigs) + c_tilde * c_tilde' - X * b_tilde' * b_tilde * X
     #           R^N                               R^{N \times r_c}                    R^{r_b \times N}
-    eigs::Vector{<: AbstractFloat}
-    b_tilde::Matrix{<: AbstractFloat}
-    c_tilde::Matrix{<: AbstractFloat}
-    t_end::AbstractFloat
+    eigs::Vector{Float64}
+    b_tilde::Matrix{Float64}
+    c_tilde::Matrix{Float64}
+    t_end::Float64
     #opts::DiagLrDreOpts
 end
 
 
 function g(x::LLRSVD, problem::DiagLrDre, xprev::LLRSVD,
-           step::AbstractFloat, i::Int64, j::Int64) :: AbstractFloat
+           step::Float64, i::Int64, j::Int64) :: Float64
 
     scale = 1/(1 - step * (problem.eigs[i] + problem.eigs[j]))
 
@@ -28,14 +28,14 @@ function g(x::LLRSVD, problem::DiagLrDre, xprev::LLRSVD,
 end
 
 struct DiagDiagLrDre
-    eigs::Vector{<: AbstractFloat}
-    s_scale::AbstractFloat
-    c_tilde::Matrix{<: AbstractFloat}
-    t_end::AbstractFloat
+    eigs::Vector{Float64}
+    s_scale::Float64
+    c_tilde::Matrix{Float64}
+    t_end::Float64
 end
 
 function g(x::LLRSVD, problem::DiagDiagLrDre, xprev::LLRSVD,
-           step::AbstractFloat, i::Int64, j::Int64) :: AbstractFloat
+           step::Float64, i::Int64, j::Int64) :: Float64
 
     scale = 1/(1 - step * (problem.eigs[i] + problem.eigs[j]))
 
@@ -45,11 +45,11 @@ function g(x::LLRSVD, problem::DiagDiagLrDre, xprev::LLRSVD,
         )
 end
 
-function diag_lrdre_ie_solve(problem, x0::LLRSVD{<: AbstractFloat},
-                            num_steps::Int64, tol = 1e-6::AbstractFloat
-                             ) :: Vector{LLRSVD{AbstractFloat}}
+function diag_lrdre_ie_solve(problem, x0::LLRSVD{Float64},
+                            num_steps::Int64, tol = 1e-6::Float64
+                             ) :: Vector{LLRSVD{Float64}}
     dt = problem.t_end / num_steps
-    res = Vector{LLRSVD{AbstractFloat}}(undef, num_steps+1)
+    res = Vector{LLRSVD{Float64}}(undef, num_steps+1)
     res[1] = x0
     x_curr = x0
 
@@ -61,9 +61,9 @@ function diag_lrdre_ie_solve(problem, x0::LLRSVD{<: AbstractFloat},
 end
 
 function diag_lrdre_ie_step(problem,
-                       x0::LLRSVD{<: AbstractFloat},
-                       step::AbstractFloat,
-                       tol::AbstractFloat) :: LLRSVD{AbstractFloat}
+                       x0::LLRSVD{<: Float64},
+                       step::Float64,
+                       tol::Float64) :: LLRSVD{Float64}
     rho = Inf
     iter = 0
     x_curr = x0
@@ -81,8 +81,8 @@ function diag_lrdre_ie_step(problem,
 end
 
 function diag_dre_ie_step(problem::DiagLrDre,
-                       x0::Matrix{AbstractFloat},
-                       step::AbstractFloat) :: Matrix{AbstractFloat}
+                       x0::Matrix{Float64},
+                       step::Float64) :: Matrix{Float64}
     A_direct =  step * Diagonal(problem.eigs) - I / 2
     S_direct = step * problem.b_tilde' * problem.b_tilde
     Q_direct = x0 + step * problem.c_tilde * problem.c_tilde'
@@ -93,10 +93,10 @@ function diag_dre_ie_step(problem::DiagLrDre,
     return X
 end
 
-function diag_dre_ie_solve(problem::DiagLrDre, x0::Matrix{AbstractFloat},
-                             num_steps::Int64) :: Vector{Matrix{AbstractFloat}}
+function diag_dre_ie_solve(problem::DiagLrDre, x0::Matrix{Float64},
+                             num_steps::Int64) :: Vector{Matrix{Float64}}
     dt = problem.t_end / num_steps
-    res = Vector{Matrix{AbstractFloat}}(undef, num_steps+1)
+    res = Vector{Matrix{Float64}}(undef, num_steps+1)
     res[1] = x0
     x_curr = x0
 
