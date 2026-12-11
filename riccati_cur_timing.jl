@@ -10,6 +10,7 @@ struct CurTimeOpts
     r_c :: Unsigned
 
 
+
     t_end :: Float64
     num_steps :: Unsigned
 end
@@ -31,44 +32,14 @@ function generate_problem(opts::CurTimeOpts) :: Tuple{DiagLrDre, LLRSVD}
         return (problem, X_init)
 end
 
-struct CurDiagTimeOpts
-    n :: Unsigned
-    eigmin :: Float64
-    eigmax :: Float64
-    s_scale :: Float64
-    r_c :: Unsigned
 
 
-    t_end :: Real
-    num_steps :: Unsigned
-end
-
-
-function generate_diag_problem(opts::CurDiagTimeOpts) :: Tuple{DiagLrDre, DiagDiagLrDre, LLRSVD}
-        n = opts.n
-
-        eigs = LinRange(opts.eigmin, opts.eigmax, n)#collect(range(opts.eigmin, opts.eigmax, n))
-        b_tilde = Diagonal(sqrt(opts.s_scale)*I, n)
-        c_tilde = randn(n, opts.r_c)
-
-        problem = DiagLrDre(eigs, b_tilde, c_tilde, opts.t_end)
-        problem_diags = DiagDiagLrDre(eigs, opts.s_scale, c_tilde, opts.t_end)
-
-        U_init = randn(n,1)
-        U_init = U_init/sqrt((U_init' * U_init))
-
-        S_init = [1.0]
-        X_init = LLRSVD(U_init, S_init, U_init)
-        return problem, problem_diags, X_init
-end
 
 function cur_time(n, count)
     eigmin = -40.0;
     eigmax = -1.0;
     r_b = 1;
     r_c = 1;
-
-
     T = 1
     k = 4;
     num_steps = 2^k;

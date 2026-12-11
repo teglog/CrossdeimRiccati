@@ -2,17 +2,9 @@ using LLR
 using LinearAlgebra
 using SparseArrays
 using MatrixEquations
+include("./diag_dre_structs.jl")
 include("./utils.jl")
 
-struct DiagLrDre
-    #\dot X = Diagonal(eigs) * X + X * Diagonal(eigs) + c_tilde * c_tilde' - X * b_tilde' * b_tilde * X
-    #           R^N                               R^{N \times r_c}                    R^{r_b \times N}
-    eigs::Vector{Float64}
-    b_tilde::Matrix{Float64}
-    c_tilde::Matrix{Float64}
-    t_end::Float64
-    #opts::DiagLrDreOpts
-end
 
 
 function g(x::LLRSVD, problem::DiagLrDre, xprev::LLRSVD,
@@ -29,12 +21,6 @@ function g(x::LLRSVD, problem::DiagLrDre, xprev::LLRSVD,
     return scale * (pij_prev + step * ( qij - pspij))
 end
 
-struct DiagDiagLrDre
-    eigs::Vector{Float64}
-    s_scale::Float64
-    c_tilde::Matrix{Float64}
-    t_end::Float64
-end
 
 function g(x::LLRSVD, problem::DiagDiagLrDre, xprev::LLRSVD,
            step::Float64, i::Int64, j::Int64) :: Float64
@@ -47,7 +33,7 @@ function g(x::LLRSVD, problem::DiagDiagLrDre, xprev::LLRSVD,
         )
 end
 
-struct LrDreInfo 
+struct LrDreInfo
     cd_iters::Vector{Integer}
     ranks::Vector{Integer}
 end

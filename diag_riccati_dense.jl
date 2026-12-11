@@ -1,4 +1,4 @@
-include("./diag_riccati_cur.jl")
+include("./diag_dre_structs.jl")
 
 function diag_dre_ie_step(problem::DiagLrDre,
                        x0::Matrix{Float64},
