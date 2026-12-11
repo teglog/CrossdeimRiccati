@@ -80,7 +80,6 @@ function cur_time(n, count)
         prob, X_init = generate_problem(opts)
 
         t0 = time()
-        @info typeof(X_init)
         Xs_cross = diag_lrdre_ie_solve(prob, X_init, num_steps)
         times[i] = time() - t0
     end
@@ -90,27 +89,34 @@ end
 function cur_diag_time(n, count)
     eigmin = -40.0;
     eigmax = -1.0;
-    s_scale = 5.0;
+    s_scale = 1.0;
     r_c = 1;
 
 
     T = 1
-    k = 4;
+    k = 3;
     num_steps = 2^k;
     opts = CurDiagTimeOpts(n, eigmin, eigmax, s_scale, r_c, T, num_steps)
 
     times = zeros(count,2)
+    infos = Matrix{LrDreInfo}(undef, count, 2)
     for i in 1:count
+        if i % 10 == 0 
+            println("$i / $count runs completed")
+        end
         prob, prob_diag, X_init = generate_diag_problem(opts)
 
         t0 = time()
-        Xs_cross = diag_lrdre_ie_solve(prob, X_init, num_steps)
+        Xs_cross, info_full = diag_lrdre_ie_solve(prob, X_init, num_steps)
         times[i, 1] = time() - t0
+        infos[i, 1] = info_full
+
 
         t0 = time()
-        Xs_diag_cross = diag_lrdre_ie_solve(prob, X_init, num_steps)
+        Xs_diag_cross, info_diag = diag_lrdre_ie_solve(prob_diag, X_init, num_steps)
         times[i, 2] = time() - t0
+        infos[i, 2] = info_diag
     end
-    return times
+    return times, infos
 end
     
